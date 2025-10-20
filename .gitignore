@@ -1,0 +1,30 @@
+# Backup files
+*.backup
+*.bak
+*~
+
+# Output directories
+Recon/
+output/
+results/
+
+# Temporary files
+*.tmp
+*_temp.csv
+*.csv
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Custom wordlists (optional, comment out if you want to track them)
+# custom_wordlists/
