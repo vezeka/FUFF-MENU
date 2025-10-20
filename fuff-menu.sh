@@ -26,6 +26,19 @@ fi
 OUTPUT_DIR="$HOME/Recon/Target"
 mkdir -p "$OUTPUT_DIR"
 
+# Check if wordlist exists
+check_wordlist() {
+    if [[ ! -f "$SELECTED_WORDLIST" ]]; then
+        echo -e "${RED}[!] Erreur: Wordlist introuvable${NC}"
+        echo -e "${YELLOW}[*] Chemin: $SELECTED_WORDLIST${NC}"
+        echo -e "${YELLOW}[*] Vérifiez que SecLists est correctement installé${NC}"
+        echo -e "${YELLOW}[*] Lancez: ./setup.sh pour configurer les chemins${NC}"
+        read -p "Appuyez sur Entrée pour continuer..."
+        return 1
+    fi
+    return 0
+}
+
 # Banner
 show_banner() {
     clear
@@ -45,11 +58,9 @@ show_main_menu() {
     echo -e "  ${GREEN}4.${NC} CMS-Specific Fuzzing (WordPress, Drupal, Joomla, etc.)"
     echo -e "  ${GREEN}5.${NC} Infrastructure Scanning"
     echo -e "  ${GREEN}6.${NC} Custom Wordlist (Spécifiez votre propre chemin)"
-    echo -e "  ${GREEN}7.${NC} Advanced Options (Configuration ffuf)"
     echo -e "  ${RED}0.${NC} Quitter"
     echo ""
-    read -p "Choix: " choice
-    echo "$choice"
+    read -p "Choix: " MAIN_CHOICE
 }
 
 # Web Content Discovery menu
@@ -67,9 +78,9 @@ web_content_menu() {
         ["6"]="raft-large-directories.txt|RAFT Large Directories"
         ["7"]="quickhits.txt|Quick Hits (common files)"
         ["8"]="web-extensions.txt|Common Web Extensions"
-        ["9"]="apache.txt|Apache specific"
-        ["10"]="nginx.txt|Nginx specific"
-        ["11"]="IIS.txt|IIS specific"
+        ["9"]="Web-Servers/Apache.txt|Apache specific"
+        ["10"]="Web-Servers/nginx.txt|Nginx specific"
+        ["11"]="Web-Servers/IIS.txt|IIS specific"
         ["12"]="Common-DB-Backups.txt|Database Backup Files"
         ["13"]="versioning_metafiles.txt|Version Control Files (.git, .svn)"
     )
@@ -90,7 +101,9 @@ web_content_menu() {
         IFS='|' read -r file desc <<< "${WEB_WORDLISTS[$choice]}"
         SELECTED_WORDLIST="$WORDLIST_BASE/Discovery/Web-Content/$file"
         WORDLIST_NAME="$desc"
-        configure_fuzzing_mode
+        if check_wordlist; then
+            configure_fuzzing_mode
+        fi
     else
         echo -e "${RED}[!] Choix invalide${NC}"
         sleep 2
@@ -132,7 +145,9 @@ dns_menu() {
         SELECTED_WORDLIST="$WORDLIST_BASE/Discovery/DNS/$file"
         WORDLIST_NAME="$desc"
         FUZZING_MODE="subdomain"
-        get_target_url
+        if check_wordlist; then
+            get_target_url
+        fi
     else
         echo -e "${RED}[!] Choix invalide${NC}"
         sleep 2
@@ -184,7 +199,9 @@ api_menu() {
 
     if [[ -n "${API_WORDLISTS[$choice]}" ]]; then
         WORDLIST_NAME="$desc"
-        configure_fuzzing_mode
+        if check_wordlist; then
+            configure_fuzzing_mode
+        fi
     else
         echo -e "${RED}[!] Choix invalide${NC}"
         sleep 2
@@ -199,14 +216,14 @@ cms_menu() {
 
     declare -A CMS_WORDLISTS
     CMS_WORDLISTS=(
-        ["1"]="wordpress.txt|WordPress Complete"
+        ["1"]="wordpress.fuzz.txt|WordPress Complete"
         ["2"]="wp-plugins.fuzz.txt|WordPress Plugins"
         ["3"]="wp-themes.fuzz.txt|WordPress Themes"
         ["4"]="Drupal.txt|Drupal Complete"
         ["5"]="joomla-plugins.fuzz.txt|Joomla Plugins"
         ["6"]="joomla-themes.fuzz.txt|Joomla Themes"
         ["7"]="Sharepoint.txt|SharePoint"
-        ["8"]="magento.txt|Magento"
+        ["8"]="trickest-cms-wordlist/magento.txt|Magento"
         ["9"]="shopware.txt|Shopware"
         ["10"]="Django.txt|Django"
     )
@@ -227,7 +244,9 @@ cms_menu() {
         IFS='|' read -r file desc <<< "${CMS_WORDLISTS[$choice]}"
         SELECTED_WORDLIST="$WORDLIST_BASE/Discovery/Web-Content/CMS/$file"
         WORDLIST_NAME="$desc"
-        configure_fuzzing_mode
+        if check_wordlist; then
+            configure_fuzzing_mode
+        fi
     else
         echo -e "${RED}[!] Choix invalide${NC}"
         sleep 2
@@ -263,7 +282,9 @@ infrastructure_menu() {
         IFS='|' read -r file desc <<< "${INFRA_WORDLISTS[$choice]}"
         SELECTED_WORDLIST="$WORDLIST_BASE/Discovery/Infrastructure/$file"
         WORDLIST_NAME="$desc"
-        configure_fuzzing_mode
+        if check_wordlist; then
+            configure_fuzzing_mode
+        fi
     else
         echo -e "${RED}[!] Choix invalide${NC}"
         sleep 2
@@ -503,16 +524,15 @@ start_fuzzing() {
 main() {
     while true; do
         show_banner
-        choice=$(show_main_menu)
+        show_main_menu
 
-        case $choice in
+        case $MAIN_CHOICE in
             1) web_content_menu ;;
             2) dns_menu ;;
             3) api_menu ;;
             4) cms_menu ;;
             5) infrastructure_menu ;;
             6) custom_wordlist ;;
-            7) configure_advanced_options ;;
             0) echo -e "${GREEN}Au revoir!${NC}"; exit 0 ;;
             *) echo -e "${RED}[!] Choix invalide${NC}"; sleep 1 ;;
         esac
